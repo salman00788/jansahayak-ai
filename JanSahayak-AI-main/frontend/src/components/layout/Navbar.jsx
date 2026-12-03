@@ -1,0 +1,179 @@
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { BrandLogo } from '../common/BrandLogo';
+import {
+  ShieldAlert,
+  Search,
+  PlusCircle,
+  LogIn,
+  LayoutDashboard,
+  Menu,
+  X,
+  User
+} from 'lucide-react';
+
+export const Navbar = () => {
+  const { user, role, switchDemoRole, logout } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Determine if Demo Role selector should be displayed:
+  // Only visible when explicitly requested via ?demo=true in URL or toggled in developer settings
+  const [showDemoRole, setShowDemoRole] = useState(
+    localStorage.getItem('jansahayak_show_demo') === 'true' ||
+    location.search.includes('demo=true') ||
+    location.search.includes('eval=true')
+  );
+
+  useEffect(() => {
+    if (location.search.includes('demo=true')) {
+      localStorage.setItem('jansahayak_show_demo', 'true');
+      setShowDemoRole(true);
+    }
+  }, [location.search]);
+
+  const toggleDemoMode = () => {
+    const nextState = !showDemoRole;
+    setShowDemoRole(nextState);
+    if (nextState) {
+      localStorage.setItem('jansahayak_show_demo', 'true');
+    } else {
+      localStorage.removeItem('jansahayak_show_demo');
+    }
+  };
+
+  const getDashboardPath = () => {
+    if (role === 'officer') return '/officer/dashboard';
+    if (role === 'department_admin' || role === 'super_admin') return '/admin/dashboard';
+    return '/citizen/dashboard';
+  };
+
+  const navLinks = [
+    { name: 'Home', path: '/' },
+    { name: 'About', path: '/about' },
+    { name: 'How It Works', path: '/how-it-works' },
+    { name: 'Departments', path: '/departments' },
+    { name: 'Track Grievance', path: '/track' }
+  ];
+
+  return (
+    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">
+      {/* Main Navbar */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        {/* Brand */}
+        <BrandLogo size="md" showTagline={true} linkTo="/" />
+
+        {/* Desktop Links */}
+        <nav className="hidden md:flex items-center space-x-1 lg:space-x-2" aria-label="Main Navigation">
+          {navLinks.map((link) => {
+            const isActive = location.pathname === link.path;
+            return (
+              <Link
+                key={link.path}
+                to={link.path}
+                className={`px-3 py-2 rounded-lg text-sm font-semibold transition-all ${
+                  isActive
+                    ? 'text-gov-navy-900 bg-slate-100 font-bold'
+                    : 'text-slate-600 hover:text-gov-navy-900 hover:bg-slate-50'
+                }`}
+              >
+                {link.name}
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* Action CTAs */}
+        <div className="hidden md:flex items-center space-x-3">
+          <Link
+            to="/citizen/file-complaint"
+            className="inline-flex items-center space-x-1.5 bg-gov-teal-600 hover:bg-gov-teal-700 active:bg-gov-teal-800 text-white text-sm font-bold px-4 py-2 rounded-xl shadow-sm hover:shadow-md transition-all"
+          >
+            <PlusCircle className="w-4 h-4" />
+            <span>File Grievance</span>
+          </Link>
+
+          {user ? (
+            <div className="flex items-center space-x-2">
+              <Link
+                to={getDashboardPath()}
+                className="inline-flex items-center space-x-2 bg-gov-navy-900 hover:bg-gov-navy-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all shadow-sm"
+              >
+                {user.avatar_url ? (
+                  <img src={user.avatar_url} alt="" className="w-5 h-5 rounded-full object-cover border border-gov-teal-400" />
+                ) : (
+                  <span className="w-5 h-5 rounded-full bg-gov-teal-600 text-white text-[10px] flex items-center justify-center font-bold">
+                    {user.full_name ? user.full_name.charAt(0) : 'U'}
+                  </span>
+                )}
+                <span>{user.full_name?.split(' ')[0] || 'Dashboard'}</span>
+              </Link>
+              <Link
+                to="/profile"
+                className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors border border-slate-200"
+                title="Account Profile"
+              >
+                <User className="w-4 h-4 text-gov-teal-700" />
+              </Link>
+            </div>
+          ) : (
+            <Link
+              to="/login"
+              className="inline-flex items-center space-x-1.5 border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-bold px-4 py-2 rounded-xl transition-all"
+            >
+              <LogIn className="w-4 h-4" />
+              <span>Login</span>
+            </Link>
+          )}
+        </div>
+
+        {/* Mobile menu trigger */}
+        <button
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          className="md:hidden p-2 rounded-lg text-slate-700 hover:text-slate-900 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-gov-teal-500"
+          aria-expanded={mobileMenuOpen}
+          aria-label="Toggle Mobile Menu"
+        >
+          {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+        </button>
+      </div>
+
+      {/* Mobile Drawer */}
+      {mobileMenuOpen && (
+        <div className="md:hidden border-t border-slate-200 bg-white px-4 pt-3 pb-6 space-y-3 shadow-lg animate-fadeIn">
+          <nav className="space-y-1">
+            {navLinks.map((link) => (
+              <Link
+                key={link.path}
+                to={link.path}
+                onClick={() => setMobileMenuOpen(false)}
+                className="block px-3 py-2.5 rounded-lg text-base font-semibold text-slate-800 hover:bg-slate-100"
+              >
+                {link.name}
+              </Link>
+            ))}
+          </nav>
+
+          <div className="pt-3 border-t border-slate-100 flex flex-col gap-2.5">
+            <Link
+              to="/citizen/file-complaint"
+              onClick={() => setMobileMenuOpen(false)}
+              className="w-full text-center bg-gov-teal-600 text-white font-bold py-2.5 rounded-xl shadow-sm text-sm"
+            >
+              File Grievance
+            </Link>
+            <Link
+              to={getDashboardPath()}
+              onClick={() => setMobileMenuOpen(false)}
+              className="w-full text-center bg-gov-navy-900 text-white font-bold py-2.5 rounded-xl shadow-sm text-sm"
+            >
+              {user ? 'Go to Dashboard' : 'Citizen Login'}
+            </Link>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+};
